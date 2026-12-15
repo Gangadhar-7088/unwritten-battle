@@ -48,7 +48,14 @@ export default function OrganizerDirectLoginPage() {
         throw new Error("This Organizer account has been suspended by the Owner.");
       }
 
-      if (profile?.role !== "organizer" && profile?.role !== "owner") {
+      if (profile?.role === "owner") {
+        await supabase.auth.signOut();
+        throw new Error(
+          "Owner accounts must sign in on the Owner Login page (/owner/login)."
+        );
+      }
+
+      if (profile?.role !== "organizer") {
         await supabase.auth.signOut();
         throw new Error(
           `Access denied: "${email.trim()}" is a "${profile?.role || "player"}" account. Ask the Owner to grant Organizer access first.`

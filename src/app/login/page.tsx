@@ -45,12 +45,16 @@ export default function LoginPage() {
         }
 
         if (profile?.role === "owner") {
-          router.replace("/owner");
-          return;
+          await supabase.auth.signOut();
+          throw new Error(
+            "Owner accounts must sign in on the Owner Login page (/owner/login)."
+          );
         }
         if (profile?.role === "organizer") {
-          router.replace("/organizer");
-          return;
+          await supabase.auth.signOut();
+          throw new Error(
+            "Organizer accounts must sign in on the Organizer Login page (/organizer/login)."
+          );
         }
       }
 
@@ -68,11 +72,11 @@ export default function LoginPage() {
     <main className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md esports-card p-8 rounded-3xl border border-purple-500/40">
         <div className="flex justify-center mb-4">
-          <BrandLogo size="lg" subtitle="Arena Access" />
+          <BrandLogo size="lg" subtitle="Player Login" />
         </div>
 
         <p className="text-gray-400 text-center text-sm mb-7">
-          Sign in with your Player, Organizer, or Owner account
+          Player Portal — Sign in to join Free Fire & BGMI tournaments
         </p>
 
         <form onSubmit={handleLogin} className="space-y-4">
@@ -115,7 +119,7 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full p-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-500 hover:to-amber-500 text-white font-bold disabled:opacity-50 transition shadow-lg shadow-purple-900/30"
           >
-            {loading ? "Signing In..." : "LOGIN TO ARENA"}
+            {loading ? "Signing In..." : "PLAYER LOGIN →"}
           </button>
         </form>
 

@@ -394,8 +394,14 @@ export default function HomePage() {
               </div>
               <div className="mt-6 flex flex-col gap-2">
                 <Link
-                  href="/dashboard"
+                  href="/login"
                   className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-center text-sm font-bold transition"
+                >
+                  Player Login (/login)
+                </Link>
+                <Link
+                  href="/dashboard"
+                  className="w-full py-2 rounded-xl border border-purple-500/30 text-purple-300 hover:bg-purple-600/15 text-center text-xs font-bold transition"
                 >
                   Open Player Dashboard
                 </Link>
@@ -420,8 +426,14 @@ export default function HomePage() {
               </div>
               <div className="mt-6 flex flex-col gap-2">
                 <Link
-                  href="/organizer"
+                  href="/organizer/login"
                   className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-center text-sm font-bold transition"
+                >
+                  Organizer Login (/organizer/login)
+                </Link>
+                <Link
+                  href="/organizer"
+                  className="w-full py-2 rounded-xl border border-sky-500/30 text-sky-300 hover:bg-sky-600/15 text-center text-xs font-bold transition"
                 >
                   Open Organizer Panel
                 </Link>
@@ -446,8 +458,14 @@ export default function HomePage() {
               </div>
               <div className="mt-6 flex flex-col gap-2">
                 <Link
-                  href="/owner"
+                  href="/owner/login"
                   className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black text-center text-sm font-black transition"
+                >
+                  Owner Login (/owner/login)
+                </Link>
+                <Link
+                  href="/owner"
+                  className="w-full py-2 rounded-xl border border-amber-500/30 text-amber-300 hover:bg-amber-500/15 text-center text-xs font-bold transition"
                 >
                   Open Owner Panel
                 </Link>
