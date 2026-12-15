@@ -129,6 +129,19 @@ ALTER TABLE public.registrations ADD COLUMN IF NOT EXISTS payment_proof_url TEXT
 ALTER TABLE public.registrations ADD COLUMN IF NOT EXISTS entry_fee NUMERIC(10,2) DEFAULT 0;
 ALTER TABLE public.registrations ADD COLUMN IF NOT EXISTS review_note TEXT;
 
+-- Ensure existing check constraints on registrations support all app formats & payment statuses
+ALTER TABLE public.registrations DROP CONSTRAINT IF EXISTS registrations_payment_status_check;
+ALTER TABLE public.registrations ADD CONSTRAINT registrations_payment_status_check
+  CHECK (payment_status IN ('free', 'not_required', 'unpaid', 'pending', 'pending_verification', 'paid', 'verified', 'rejected', 'failed'));
+
+ALTER TABLE public.registrations DROP CONSTRAINT IF EXISTS registrations_status_check;
+ALTER TABLE public.registrations ADD CONSTRAINT registrations_status_check
+  CHECK (status IN ('pending', 'approved', 'rejected', 'waitlisted', 'cancelled'));
+
+ALTER TABLE public.registrations DROP CONSTRAINT IF EXISTS registrations_format_check;
+ALTER TABLE public.registrations ADD CONSTRAINT registrations_format_check
+  CHECK (format IN ('solo', 'duo', 'squad', 'custom'));
+
 CREATE TABLE IF NOT EXISTS public.registration_members (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   registration_id UUID NOT NULL REFERENCES public.registrations(id) ON DELETE CASCADE,
@@ -314,7 +327,7 @@ CREATE POLICY "Organizers update assigned tournaments" ON public.tournaments
     public.current_user_role() = 'organizer'
     AND EXISTS (
       SELECT 1 FROM public.organizer_assignments oa
-      WHERE oa.tournament_id = id AND oa.organizer_id = auth.uid()
+      WHERE oa.tournament_id = tournaments.id AND oa.organizer_id = auth.uid()
     )
   );
 
@@ -344,7 +357,7 @@ CREATE POLICY "Players read own registrations" ON public.registrations
       public.current_user_role() = 'organizer'
       AND EXISTS (
         SELECT 1 FROM public.organizer_assignments oa
-        WHERE oa.tournament_id = tournament_id AND oa.organizer_id = auth.uid()
+        WHERE oa.tournament_id = registrations.tournament_id AND oa.organizer_id = auth.uid()
       )
     )
   );
@@ -361,7 +374,7 @@ CREATE POLICY "Organizer or Owner updates registrations" ON public.registrations
       public.current_user_role() = 'organizer'
       AND EXISTS (
         SELECT 1 FROM public.organizer_assignments oa
-        WHERE oa.tournament_id = tournament_id AND oa.organizer_id = auth.uid()
+        WHERE oa.tournament_id = registrations.tournament_id AND oa.organizer_id = auth.uid()
       )
     )
   );
@@ -402,7 +415,7 @@ CREATE POLICY "Organizer submits results for assigned tournaments" ON public.mat
       public.current_user_role() = 'organizer'
       AND EXISTS (
         SELECT 1 FROM public.organizer_assignments oa
-        WHERE oa.tournament_id = tournament_id AND oa.organizer_id = auth.uid()
+        WHERE oa.tournament_id = match_results.tournament_id AND oa.organizer_id = auth.uid()
       )
     )
   );
@@ -470,7 +483,7 @@ CREATE POLICY "Read own or staff payment records" ON public.payment_records
       public.current_user_role() = 'organizer'
       AND EXISTS (
         SELECT 1 FROM public.organizer_assignments oa
-        WHERE oa.tournament_id = tournament_id AND oa.organizer_id = auth.uid()
+        WHERE oa.tournament_id = payment_records.tournament_id AND oa.organizer_id = auth.uid()
       )
     )
   );
@@ -487,7 +500,7 @@ CREATE POLICY "Organizer or Owner updates payment records" ON public.payment_rec
       public.current_user_role() = 'organizer'
       AND EXISTS (
         SELECT 1 FROM public.organizer_assignments oa
-        WHERE oa.tournament_id = tournament_id AND oa.organizer_id = auth.uid()
+        WHERE oa.tournament_id = payment_records.tournament_id AND oa.organizer_id = auth.uid()
       )
     )
   );

@@ -104,10 +104,11 @@ export default function OrganizerPanelPage() {
     const assignedSet = new Set(
       (assignRows || []).map((a: { tournament_id: string }) => a.tournament_id)
     );
+    // Strict Organizer isolation: Organizers only access tournaments assigned to them
     const assigned =
-      assignedSet.size > 0
-        ? allT.filter((t) => assignedSet.has(t.id))
-        : allT;
+      authCtx.role === "owner" && assignedSet.size === 0
+        ? allT
+        : allT.filter((t) => assignedSet.has(t.id));
 
     setTournaments(assigned);
     if (assigned.length > 0) {
@@ -223,7 +224,7 @@ export default function OrganizerPanelPage() {
     async function init() {
       const authCtx = await getAuthContext();
       if (!authCtx) {
-        router.replace("/login");
+        router.replace("/organizer/login");
         return;
       }
       setCtx(authCtx);

@@ -126,9 +126,13 @@ export default function LoginPage() {
           </Link>
         </p>
 
-        <p className="text-center text-xs mt-2">
+        <p className="text-center text-xs mt-2 flex items-center justify-center gap-3">
+          <Link href="/organizer/login" className="text-sky-300/90 hover:text-sky-300 underline">
+            Organizer Login
+          </Link>
+          <span className="text-gray-600">•</span>
           <Link href="/owner/login" className="text-amber-300/90 hover:text-amber-300 underline">
-            Direct Owner Panel Login →
+            Direct Owner Login →
           </Link>
         </p>
       </div>

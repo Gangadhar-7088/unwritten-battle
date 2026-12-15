@@ -581,14 +581,15 @@ export default function OwnerPanelPage() {
 
   async function handleCreateOrganizer(e: React.FormEvent) {
     e.preventDefault();
-    if (!ctx || !orgUsername.trim() || !orgEmail.trim()) return;
+    if (!ctx || !orgEmail.trim()) return;
+    const cleanEmail = orgEmail.trim().toLowerCase();
 
     if (ctx.mode === "sandbox") {
       const sb = getSandboxState();
       const newOrg: PlayerProfile = {
         id: `org-${Date.now()}`,
-        username: orgUsername.trim(),
-        email: orgEmail.trim(),
+        username: orgUsername.trim() || cleanEmail.split("@")[0],
+        email: cleanEmail,
         role: "organizer",
         status: "active",
         referral_code: `UBORG${Math.floor(10 + Math.random() * 89)}`,
@@ -608,8 +609,90 @@ export default function OwnerPanelPage() {
       return;
     }
 
+    const { data: targetUser, error: findErr } = await supabase
+      .from("profiles")
+      .select("id, username, email, role")
+      .ilike("email", cleanEmail)
+      .maybeSingle();
+
+    if (findErr) {
+      setFeedback(findErr.message);
+      return;
+    }
+    if (!targetUser) {
+      setFeedback(
+        `No account found for "${cleanEmail}". Ask them to register once at /register first, then promote them here.`
+      );
+      return;
+    }
+
+    const { error: updErr } = await supabase
+      .from("profiles")
+      .update({
+        role: "organizer",
+        status: "active",
+        ...(orgUsername.trim() ? { username: orgUsername.trim() } : {}),
+      })
+      .eq("id", targetUser.id);
+
+    if (updErr) {
+      setFeedback(updErr.message);
+      return;
+    }
+
+    await supabase.from("notifications").insert({
+      target_role: "organizer",
+      target_user_id: targetUser.id,
+      title: "Organizer Access Granted",
+      message:
+        "You have been promoted to Organizer. Sign in via /organizer/login to manage tournaments assigned to you.",
+      category: "assignment",
+    });
+
+    setOrgUsername("");
+    setOrgEmail("");
+    await loadAll(ctx);
     setFeedback(
-      "In live Supabase, create the user via Auth or promote an existing user's profiles.role = 'organizer' below."
+      `${targetUser.email} is now an Organizer! Share /organizer/login with them and assign tournaments under the Tournaments tab.`
+    );
+  }
+
+  async function handleChangeRole(
+    profile: PlayerProfile,
+    nextRole: "organizer" | "player"
+  ) {
+    if (!ctx) return;
+    if (ctx.mode === "sandbox") {
+      const sb = getSandboxState();
+      sb.profiles = sb.profiles.map((p) =>
+        p.id === profile.id ? { ...p, role: nextRole } : p
+      );
+      saveSandboxState(sb);
+      await loadAll(ctx);
+      setFeedback(`${profile.username} role set to ${nextRole.toUpperCase()}.`);
+      return;
+    }
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({ role: nextRole })
+      .eq("id", profile.id);
+
+    if (error) {
+      setFeedback(error.message);
+      return;
+    }
+
+    if (nextRole === "player") {
+      await supabase
+        .from("organizer_assignments")
+        .delete()
+        .eq("organizer_id", profile.id);
+    }
+
+    await loadAll(ctx);
+    setFeedback(
+      `${profile.username} (${profile.email}) is now ${nextRole.toUpperCase()}.`
     );
   }
 
@@ -1225,54 +1308,90 @@ export default function OwnerPanelPage() {
               onSubmit={handleCreateOrganizer}
               className="lg:col-span-5 esports-card rounded-2xl p-6 space-y-4 h-fit"
             >
-              <h2 className="text-xl font-black">Add Organizer Account</h2>
-              <input
-                value={orgUsername}
-                onChange={(e) => setOrgUsername(e.target.value)}
-                placeholder="Organizer Username"
-                required
-                className="w-full p-3 rounded-xl bg-[#080810] border border-white/15 text-sm"
-              />
+              <h2 className="text-xl font-black text-sky-400">
+                Grant Organizer Panel Access
+              </h2>
+              <p className="text-xs text-gray-400 leading-relaxed">
+                Ask the person to register once at <strong>/register</strong>, then enter their email below. Organizers only see tournaments assigned to them and use{" "}
+                <span className="text-sky-300 font-mono">/organizer/login</span>.
+              </p>
               <input
                 type="email"
                 value={orgEmail}
                 onChange={(e) => setOrgEmail(e.target.value)}
-                placeholder="Organizer Email"
+                placeholder="Registered User Email *"
                 required
+                className="w-full p-3 rounded-xl bg-[#080810] border border-white/15 text-sm"
+              />
+              <input
+                value={orgUsername}
+                onChange={(e) => setOrgUsername(e.target.value)}
+                placeholder="Display Name (Optional)"
                 className="w-full p-3 rounded-xl bg-[#080810] border border-white/15 text-sm"
               />
               <button
                 type="submit"
                 className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold text-sm"
               >
-                Create & Approve Organizer
+                Approve & Grant Organizer Access
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const url = `${window.location.origin}/organizer/login`;
+                  navigator.clipboard?.writeText(url);
+                  setFeedback(`Copied Organizer Login link: ${url}`);
+                }}
+                className="w-full py-2.5 rounded-xl border border-sky-500/35 text-sky-300 hover:bg-sky-600/15 text-xs font-bold"
+              >
+                Copy Organizer Login Link (/organizer/login)
               </button>
             </form>
 
             <div className="lg:col-span-7 space-y-3">
               <h2 className="text-xl font-black">Registered Organizers</h2>
-              {organizers.map((org) => (
-                <div
-                  key={org.id}
-                  className="esports-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3"
-                >
-                  <div>
-                    <p className="font-black text-white">{org.username}</p>
-                    <p className="text-xs text-gray-400">{org.email}</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <StatusBadge
-                      status={org.status === "active" ? "approved" : "rejected"}
-                    />
-                    <button
-                      onClick={() => toggleAccountStatus(org)}
-                      className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold"
-                    >
-                      {org.status === "active" ? "Suspend" : "Activate"}
-                    </button>
-                  </div>
+              {organizers.length === 0 ? (
+                <div className="esports-card rounded-2xl p-6 text-sm text-gray-400">
+                  No Organizers yet. Promote an existing user by email on the left or from the Players tab.
                 </div>
-              ))}
+              ) : (
+                organizers.map((org) => {
+                  const assignedCount = tournaments.filter(
+                    (t) => t.assigned_organizer_id === org.id
+                  ).length;
+                  return (
+                    <div
+                      key={org.id}
+                      className="esports-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div>
+                        <p className="font-black text-white">{org.username}</p>
+                        <p className="text-xs text-gray-400">
+                          {org.email} • Assigned Tournaments:{" "}
+                          <strong className="text-sky-300">{assignedCount}</strong>
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge
+                          status={org.status === "active" ? "approved" : "rejected"}
+                        />
+                        <button
+                          onClick={() => toggleAccountStatus(org)}
+                          className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold"
+                        >
+                          {org.status === "active" ? "Suspend" : "Activate"}
+                        </button>
+                        <button
+                          onClick={() => handleChangeRole(org, "player")}
+                          className="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-bold transition"
+                        >
+                          Remove Organizer
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         )}
@@ -1322,7 +1441,13 @@ export default function OwnerPanelPage() {
                           status={p.status === "active" ? "approved" : "rejected"}
                         />
                       </td>
-                      <td className="p-4">
+                      <td className="p-4 flex flex-wrap gap-2">
+                        <button
+                          onClick={() => handleChangeRole(p, "organizer")}
+                          className="px-3 py-1.5 rounded-lg bg-sky-600/25 hover:bg-sky-600 text-sky-200 hover:text-white text-xs font-bold transition"
+                        >
+                          Make Organizer
+                        </button>
                         <button
                           onClick={() => toggleAccountStatus(p)}
                           className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold"
