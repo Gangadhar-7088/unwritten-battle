@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --background: #06060b;
+  --foreground: #f4f4f8;
+  --surface: #10101b;
+  --surface-elevated: #171728;
+  --accent-purple: #8b5cf6;
+  --accent-gold: #f59e0b;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Segoe UI", "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(139, 92, 246, 0.14), transparent 36%),
+    radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.08), transparent 32%),
+    radial-gradient(circle at 50% 90%, rgba(109, 40, 217, 0.1), transparent 40%);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+}
+
+/* Custom Esports Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #090912;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 85, 247, 0.75);
+}
+
+.esports-card {
+  background: linear-gradient(160deg, rgba(23, 23, 40, 0.94), rgba(12, 12, 22, 0.98));
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+}
+
+.esports-glow-purple {
+  box-shadow: 0 0 28px rgba(139, 92, 246, 0.28);
+}
+
+.esports-glow-gold {
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.22);
+}
